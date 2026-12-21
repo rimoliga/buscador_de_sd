@@ -1,24 +1,24 @@
 {
-  "total": 16718,
+  "total": 16746,
   "por_categoria": {
-    "NOVICIO": 10601,
-    "GENERAL": 3896,
-    "SUPERIOR": 1904,
+    "NOVICIO": 10611,
+    "GENERAL": 3910,
+    "SUPERIOR": 1908,
     "ESPECIAL": 317
   },
   "por_provincia": {
-    "PROVINCIA DE BUENOS AIRES": 7100,
-    "CIUDAD DE BUENOS AIRES": 1853,
-    "CÓRDOBA": 1581,
+    "PROVINCIA DE BUENOS AIRES": 7112,
+    "CIUDAD DE BUENOS AIRES": 1856,
+    "CÓRDOBA": 1589,
     "SANTA FE": 1061,
-    "MENDOZA": 806,
+    "MENDOZA": 808,
     "ENTRE RÍOS": 701,
     "CHUBUT": 573,
     "RÍO NEGRO": 552,
     "NEUQUÉN": 319,
     "SANTA CRUZ": 243,
     "SALTA": 240,
-    "CORRIENTES": 216,
+    "CORRIENTES": 218,
     "SAN LUIS": 215,
     "MISIONES": 176,
     "CHACO": 165,
@@ -26,11 +26,11 @@
     "SAN JUAN": 151,
     "TUCUMÁN": 144,
     "LA PAMPA": 134,
-    "CATAMARCA": 101,
+    "CATAMARCA": 102,
     "LA RIOJA": 96,
     "SANTIAGO DEL ESTERO": 56,
     "JUJUY": 45,
     "FORMOSA": 25
   },
-  "generado": "2026-12-15T00:00:17.389113Z"
+  "generado": "2026-12-21T13:53:54.531921Z"
 }
