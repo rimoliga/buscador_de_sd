@@ -1,3 +1,4 @@
+import { escapeHtml } from './escape.js';
 import { getMap } from './map.js';
 
 const GRIDSQUARES_KEY = 'buscador_sd_gridsquares';
@@ -25,7 +26,7 @@ export function getGridSquares() {
 }
 
 export function gridToLatLng(gs) {
-    if (!gs || gs.length < 4) return null;
+    if (!/^[A-R]{2}[0-9]{2}([A-X]{2})?$/i.test(gs || '')) return null;
     const s = gs.toUpperCase();
     let lng = (s.charCodeAt(0) - 65) * 20 - 180;
     let lat = (s.charCodeAt(1) - 65) * 10 - 90;
@@ -92,7 +93,7 @@ export function updateStationsLayer(pinnedCallsigns, radioData) {
         if (!coords) return;
         const radio = radioData.find(r => r['Señal Distintiva'] === cs);
         const name = radio?.['Titular de la Licencia'] || cs;
-        let popup = `<b>${cs}</b><br>${name}<br>Grid: ${gs}`;
+        let popup = `<b>${escapeHtml(cs)}</b><br>${escapeHtml(name)}<br>Grid: ${escapeHtml(gs)}`;
         if (myCoords) {
             const dist = haversineKm(myCoords[0], myCoords[1], coords[0], coords[1]);
             const az = azimuth(myCoords[0], myCoords[1], coords[0], coords[1]);
@@ -118,7 +119,6 @@ export function renderStationsPanel(pinnedCallsigns, radioData) {
     panel.innerHTML = `
         <div class="space-y-2">
             ${pinnedCallsigns.map(cs => {
-                const radio = radioData.find(r => r['Señal Distintiva'] === cs);
                 const gs = grids[cs] || '';
                 const coords = gs ? gridToLatLng(gs) : null;
                 let distAz = '';
@@ -126,6 +126,8 @@ export function renderStationsPanel(pinnedCallsigns, radioData) {
                     const dist = haversineKm(myCoords[0], myCoords[1], coords[0], coords[1]);
                     const az = azimuth(myCoords[0], myCoords[1], coords[0], coords[1]);
                     distAz = `<span class="text-blue-300 font-mono text-xs shrink-0">${dist.toFixed(0)} km · ${az.toFixed(0)}°</span>`;
+                } else if (gs && !coords) {
+                    distAz = `<span class="text-red-300 text-xs shrink-0">Grid inválido</span>`;
                 } else if (gs && !myGrid) {
                     distAz = `<span class="text-white/30 text-xs shrink-0">Ingresá tu grid</span>`;
                 }
@@ -134,7 +136,7 @@ export function renderStationsPanel(pinnedCallsigns, radioData) {
                     <span class="font-mono font-bold text-blue-300 text-sm w-20 shrink-0">${cs}</span>
                     <input type="text"
                         data-station-grid="${cs}"
-                        value="${gs}"
+                        value="${escapeHtml(gs)}"
                         maxlength="6"
                         placeholder="Grid…"
                         class="flex-1 min-w-0 py-1 px-2 text-xs rounded-lg border border-white/15 bg-white/10 text-white placeholder-white/20 focus:border-blue-400 outline-none font-mono uppercase">
@@ -153,14 +155,13 @@ export function renderStationsPanel(pinnedCallsigns, radioData) {
     });
 }
 
-export function initMyGridInput(pinnedCallsigns, radioData) {
+export function initMyGridInput(onChange) {
     const input = document.getElementById('myGridInput');
     if (!input) return;
     input.value = getMyGrid();
     input.addEventListener('blur', () => {
         saveMyGrid(input.value.trim());
-        renderStationsPanel(pinnedCallsigns, radioData);
-        updateStationsLayer(pinnedCallsigns, radioData);
+        onChange();
     });
     input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
 }

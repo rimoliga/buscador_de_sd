@@ -10,7 +10,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: 'Inter', sans-serif; }
     @keyframes card-in {
@@ -22,6 +21,7 @@
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0f172a">
   <link rel="stylesheet" href="libs/leaflet.min.css">
+  <link rel="stylesheet" href="libs/tailwind.min.css">
 </head>
 
 <body class="min-h-screen flex flex-col bg-gradient-to-b from-slate-900 via-slate-800 to-blue-900 text-white">
@@ -75,12 +75,6 @@
       </div>
       <div id="offlineNotice" class="hidden mb-4 rounded-2xl bg-slate-700/60 border border-slate-500/40 p-4 text-slate-100 text-sm">
         Sin conexión · Mostrando datos guardados
-      </div>
-      <div id="versionNotice" class="hidden mb-4 rounded-2xl bg-amber-500/15 border border-amber-400/30 p-4 text-amber-100">
-        <p class="text-sm mb-3" data-version-message></p>
-        <button data-reload class="px-4 py-2 text-sm rounded-full bg-amber-500 text-white font-semibold hover:bg-amber-600 transition">
-          Recargar ahora
-        </button>
       </div>
 
       <!-- Content: two-column on lg+ -->
@@ -376,7 +370,7 @@
                   <span class="text-2xl shrink-0">↓</span>
                   <div>
                     <p class="font-semibold text-slate-100 text-sm mb-0.5">Exportar ADIF</p>
-                    <p class="text-slate-400 text-sm">Desde la sección <span class="font-semibold text-slate-200">Log</span> podés exportar todos los contactos en formato ADIF 3.1.0, compatible con la mayoría de los programas de log (Log4OM, WSJT-X, etc.).</p>
+                    <p class="text-slate-400 text-sm">Desde la sección <span class="font-semibold text-slate-200">Log</span> podés exportar todos los contactos en formato ADIF, compatible con la mayoría de los programas de log (Log4OM, WSJT-X, etc.).</p>
                   </div>
                 </div>
 
@@ -384,7 +378,7 @@
                   <span class="text-2xl shrink-0">📻</span>
                   <div>
                     <p class="font-semibold text-slate-100 text-sm mb-0.5">Repetidoras</p>
-                    <p class="text-slate-400 text-sm">La sección <span class="font-semibold text-slate-200">Repetidoras</span> muestra las 275 estaciones autorizadas por ENACOM. Filtrá por banda (VHF/UHF/HF) o provincia, o buscá por señal. Usá <span class="font-semibold text-slate-200">📍 Cercanas</span> para ordenar por distancia a tu ubicación. Cambiá a <span class="font-semibold text-slate-200">Mapa</span> para verlas sobre OpenStreetMap — tu posición aparece marcada en azul y el mapa se ajusta a las repetidoras más cercanas.</p>
+                    <p class="text-slate-400 text-sm">La sección <span class="font-semibold text-slate-200">Mapa</span> muestra las repetidoras autorizadas por ENACOM sobre OpenStreetMap, junto con tus señales fijadas si les cargás el grid. Filtrá por banda (VHF/UHF/HF) o provincia, o buscá por señal. Con <span class="font-semibold text-slate-200">📍 Mi posición</span> se marca tu ubicación y se completa tu grid; en la vista <span class="font-semibold text-slate-200">Lista</span> vas a ver la distancia a cada repetidora y podés ordenar tocando <span class="font-semibold text-slate-200">Distancia</span>.</p>
                   </div>
                 </div>
 
@@ -400,7 +394,7 @@
                   <span class="text-2xl shrink-0">🔄</span>
                   <div>
                     <p class="font-semibold text-slate-100 text-sm mb-0.5">Datos actualizados</p>
-                    <p class="text-slate-400 text-sm">Los datos de radioaficionados se actualizan automáticamente cada lunes desde ENACOM. Cuando hay una versión nueva, la app te avisa y te ofrece recargar. Sin conexión, seguís viendo los datos guardados.</p>
+                    <p class="text-slate-400 text-sm">Los datos de radioaficionados se actualizan automáticamente cada lunes desde ENACOM. Cuando hay datos nuevos, la app los carga sola y te avisa. Sin conexión, seguís viendo los datos guardados.</p>
                   </div>
                 </div>
 

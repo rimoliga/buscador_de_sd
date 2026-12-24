@@ -1,3 +1,4 @@
+import { escapeHtml } from './escape.js';
 import { initMap, getMap, invalidateSize, setUserMarker } from './map.js';
 
 let repeaterData = [];
@@ -9,6 +10,7 @@ let _repMarkers = [];
 
 export async function loadRepeaterData() {
     const res = await fetch('data/repetidoras.json');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     repeaterData = await res.json();
     return repeaterData;
 }
@@ -21,13 +23,7 @@ export function setUserLocation(lat, lng) {
 
 export function setRepeatersLayerVisible(visible) {
     repLayerVisible = visible;
-    const map = getMap();
-    if (!map) return;
-    if (visible) {
-        _repMarkers.forEach(m => m.addTo(map));
-    } else {
-        _repMarkers.forEach(m => map.removeLayer(m));
-    }
+    updateMapMarkers(currentFiltered);
 }
 
 export function initRepeatersSection() {
@@ -35,7 +31,7 @@ export function initRepeatersSection() {
     const sel = document.getElementById('repProvinceFilter');
     if (sel) {
         sel.innerHTML = '<option value="all">Todas las provincias</option>' +
-            provinces.map(p => `<option value="${p}">${p}</option>`).join('');
+            provinces.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
     }
     ['repSearchInput', 'repBandFilter', 'repProvinceFilter'].forEach(id => {
         document.getElementById(id)?.addEventListener('input', refreshView);
@@ -145,11 +141,11 @@ function renderList(data) {
         <div class="space-y-2">
             ${data.map(r => `
             <div class="flex flex-wrap items-center gap-x-4 gap-y-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-slate-100">
-                <span class="font-mono font-bold tracking-wider text-blue-300 w-20 shrink-0">${r.callsign}</span>
+                <span class="font-mono font-bold tracking-wider text-blue-300 w-20 shrink-0">${escapeHtml(r.callsign)}</span>
                 <span class="bg-slate-700 text-slate-300 px-2 py-0.5 rounded-full text-xs shrink-0">${r.band}</span>
                 <span class="font-mono text-slate-200 shrink-0">${r.ftx} MHz</span>
                 ${r.tone ? `<span class="text-slate-400 text-xs shrink-0">T: ${r.tone} Hz</span>` : ''}
-                <span class="text-slate-400 text-xs truncate">${r.locality}${r.locality && r.province ? ', ' : ''}${r.province}</span>
+                <span class="text-slate-400 text-xs truncate">${escapeHtml([r.locality, r.province].filter(Boolean).join(', '))}</span>
                 ${hasLoc ? `<span class="ml-auto text-xs font-mono shrink-0 ${r.dist != null ? 'text-blue-300' : 'text-white/20'}">
                     ${r.dist != null ? (r.dist < 100 ? r.dist.toFixed(0) : Math.round(r.dist)) + ' km' : '—'}
                 </span>` : ''}
@@ -168,7 +164,7 @@ function updateMapMarkers(data) {
     _repMarkers = [];
     if (!repLayerVisible) return;
     data.filter(r => r.coords).forEach(r => {
-        const popup = `<b>${r.callsign}</b><br>${r.ftx} MHz ${r.band}${r.tone ? `<br>Subtono: ${r.tone} Hz` : ''}<br>${r.locality}, ${r.province}<br><small>${r.owner}</small>`;
+        const popup = `<b>${escapeHtml(r.callsign)}</b><br>${r.ftx} MHz ${r.band}${r.tone ? `<br>Subtono: ${r.tone} Hz` : ''}<br>${escapeHtml([r.locality, r.province].filter(Boolean).join(', '))}<br><small>${escapeHtml(r.owner)}</small>`;
         const m = L.marker(r.coords).addTo(map).bindPopup(popup);
         _repMarkers.push(m);
     });

@@ -8,6 +8,7 @@ export function initMap(containerId) {
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
         maxZoom: 18,
+        crossOrigin: true, // sin CORS la respuesta es opaca y el SW no puede cachearla
     }).addTo(_map);
     return _map;
 }

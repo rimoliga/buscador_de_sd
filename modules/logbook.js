@@ -84,8 +84,10 @@ export function clearLogbook() {
 
 export function buildADIF(qsos) {
     const lines = [
-        '<ADIF_VER:5>3.1.0',
-        '<PROGRAMID:11>BuscadorSD',
+        // Si el archivo empieza con '<', ADIF interpreta que no hay encabezado.
+        'Log exportado desde BuscadorSD',
+        _f('ADIF_VER', '3.1.8'),
+        _f('PROGRAMID', 'BuscadorSD'),
         '<EOH>',
         '',
     ];
@@ -97,8 +99,8 @@ export function buildADIF(qsos) {
             _f('TIME_OFF', q.timeOff),
             _f('BAND',     q.band),
             ...(q.freq ? [_f('FREQ', q.freq)] : []),
-            _f('MODE',     q.mode || 'SSB'),
-            ...(q.notes ? [_f('NOTES', q.notes)] : []),
+            ..._modeFields(q.mode || 'SSB'),
+            ...(q.notes ? [_f('NOTES', _ascii(q.notes))] : []),
             _f('RST_SENT', q.rstSent),
             _f('RST_RCVD', q.rstRecv),
             '<EOR>',
@@ -122,6 +124,23 @@ function _fmtDate(d) {
 
 function _fmtTime(d) {
     return d.toISOString().slice(11, 19).replace(/:/g, '');
+}
+
+// Modos que ADIF define como submodo de otro.
+const ADIF_PARENT_MODE = {
+    FT4: 'MFSK', PSK31: 'PSK',
+    DSTAR: 'DIGITALVOICE', DMR: 'DIGITALVOICE', C4FM: 'DIGITALVOICE',
+};
+
+function _modeFields(mode) {
+    const parent = ADIF_PARENT_MODE[mode];
+    return parent ? [_f('MODE', parent), _f('SUBMODE', mode)] : [_f('MODE', mode)];
+}
+
+// Los campos de texto de ADI son ASCII; un acento además desfasa el largo
+// declarado en los programas que cuentan bytes.
+function _ascii(text) {
+    return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, '?');
 }
 
 function _f(tag, val) {
