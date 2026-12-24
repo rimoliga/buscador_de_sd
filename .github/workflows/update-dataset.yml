@@ -5,6 +5,11 @@ on:
     - cron: '0 6 * * 1'  # Lunes 06:00 UTC
   workflow_dispatch:
 
+# Una corrida a la vez: si se lanzan dos juntas, la segunda espera.
+concurrency:
+  group: update-dataset
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -13,6 +18,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: main  # la punta actual, no el commit de cuando se lanzó
 
       - uses: actions/setup-python@v6
         with:
