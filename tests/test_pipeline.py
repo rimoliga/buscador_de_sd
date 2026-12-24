@@ -15,7 +15,7 @@ from data.procesar_archivo_enacom import (
     normalizar_json_path,
     validar_cantidad,
 )
-from data import bump_version, scrap_enacom
+from data import bump_version, scrap_enacom, scrap_repetidoras
 from data.scrap_enacom import (
     agregar_licencias_manualmente,
     procesar_dataframe_especial,
@@ -392,3 +392,28 @@ def test_versiones_y_assets_sincronizados():
     assert f'APP_VERSION = "{version["app_version"]}"' in sw
     for asset in bump_version.collect_static_assets():
         assert f'"{asset}"' in sw
+
+
+# ---------------------------------------------------------------------------
+# scrap_repetidoras
+# ---------------------------------------------------------------------------
+
+def test_parse_kml():
+    kml = """<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark>
+    <name>LU4HH</name><description><![CDATA[Titular: RADIO CLUB CORDOBA<br>Localidad: C&oacute;rdoba<br>
+    Provincia: Córdoba<br>Frecuencia de Salida [MHz]: 147.0<br>Frecuencia de Entrada [MHz]: 147.6<br>
+    Subtono [Hz]: 118.8]]></description>
+    <Point><coordinates>-64.215,-31.365556,0</coordinates></Point></Placemark></Document></kml>"""
+    assert scrap_repetidoras.parse_kml(kml) == [{
+        "callsign": "LU4HH", "owner": "RADIO CLUB CORDOBA", "locality": "Córdoba", "province": "Córdoba",
+        "ftx": 147.0, "frx": 147.6, "tone": 118.8, "band": "VHF", "coords": [-31.365556, -64.215],
+    }]
+
+
+def test_validar_repetidoras():
+    buenas = json.loads(scrap_repetidoras.OUT_PATH.read_text(encoding="utf-8"))
+    scrap_repetidoras.validar(buenas, buenas)
+    with pytest.raises(ValueError, match="incompleto"):
+        scrap_repetidoras.validar(buenas[:10], buenas)
+    with pytest.raises(ValueError, match="formato"):
+        scrap_repetidoras.validar([{**r, "ftx": 0.0} for r in buenas], buenas)

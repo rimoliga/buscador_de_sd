@@ -28,6 +28,13 @@ jobs:
             --scrape \
             --excel-output /tmp/listado_enacom.xlsx
 
+      # Si falla, se publica igual el listado de radioaficionados y queda el
+      # archivo de repetidoras anterior.
+      - name: Update repeaters
+        run: |
+          python -m data.scrap_repetidoras || \
+            echo "::warning title=Repetidoras::No se pudieron actualizar; se mantienen las anteriores."
+
       - name: Bump dataset version
         run: |
           python -m data.bump_version --dataset-version $(date +%Y.%m.%d)
@@ -40,6 +47,7 @@ jobs:
             data/listado_radioaficionados_unificado.json.gz \
             data/dataset_metadata.json \
             data/listado_radioaficionados_stats.json \
+            data/repetidoras.json \
             data/version.json \
             modules/config.js
           git diff --staged --quiet && echo "Dataset sin cambios, nada que commitear." && exit 0

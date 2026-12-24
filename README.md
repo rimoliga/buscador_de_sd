@@ -13,7 +13,7 @@ Buscá señales distintivas de radioaficionados argentinos en una PWA rápida, i
 - **Logbook**: timer por señal (soporta rondas con múltiples contactos simultáneos), RST enviado/recibido, selector de banda, reloj UTC en vivo, exportación en formato ADIF 3.1.8. Mini-log en la barra lateral desktop.
 - **Auto-log**: checkbox para controlar si al fijar una señal arranca automáticamente el timer de contacto.
 - **Compartir señal**: botón en cada resultado que usa Web Share API en mobile o copia la URL al portapapeles en desktop.
-- **Repetidoras**: 275 estaciones repetidoras autorizadas por ENACOM con filtros por banda (VHF/UHF/HF) y provincia, mapa interactivo (Leaflet + OpenStreetMap), y distancia a cada una usando geolocalización del navegador.
+- **Repetidoras**: estaciones repetidoras autorizadas por ENACOM con filtros por banda (VHF/UHF/HF) y provincia, mapa interactivo (Leaflet + OpenStreetMap), y distancia a cada una usando geolocalización del navegador.
 - **Sección de ayuda**: guía de uso integrada en la app, accesible desde la navegación.
 - **Pipeline automatizado**: los datos se descargan, procesan y publican cada lunes sin intervención manual.
 
@@ -33,7 +33,7 @@ ENACOM ya no ofrece descarga directa del listado. El pipeline automatiza la extr
 1. `scrap_enacom.py` — obtiene y normaliza los datos desde el sitio oficial.
 2. `procesar_archivo_enacom.py` — asocia señales especiales y genera JSON comprimido.
 3. `scrap_repetidoras.py` — descarga el KML de repetidoras desde Google Maps (fuente ENACOM) y genera `data/repetidoras.json`.
-4. GitHub Actions corre el pipeline cada lunes y commitea el resultado. Si ENACOM responde sin la tabla reintenta, y si el listado viene con más de 10% menos registros que el anterior falla en vez de publicarlo (`--permitir-baja` para forzarlo).
+4. GitHub Actions corre los tres pasos cada lunes y commitea el resultado. Si fallan las repetidoras, se publica el resto y se mantienen las anteriores. Si ENACOM responde sin la tabla reintenta, y si el listado viene con más de 10% menos registros que el anterior falla en vez de publicarlo (`--permitir-baja` para forzarlo).
 
 Para actualizar manualmente:
 
@@ -78,7 +78,6 @@ npx tailwindcss@3.4.17 -i tailwind.input.css -o libs/tailwind.min.css --minify
 
 ### Técnico
 - [ ] Historial de últimas búsquedas (acceso rápido sin reescribir).
-- [ ] Integrar `scrap_repetidoras.py` al workflow de GitHub Actions para mantener el dataset actualizado.
 
 ### Ideas de funcionalidades
 - [ ] Búsqueda por nombre/apellido del titular.
