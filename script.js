@@ -9,8 +9,8 @@ import {
     renderPinned, displayResults,
     initBandSelector, initModeSelector, updateUtcClock, updateContactTimers, renderLogbook, renderMiniLog,
 } from './modules/ui.js';
-import { ensureVersionStored, maybeShowVersionNotice, handleVersionMessage } from './modules/version.js';
 import { isPinned as checkPinned, persistPinnedSignals, rehydratePinned } from './modules/pins.js';
+import { escapeHtml } from './modules/escape.js';
 import { searchRadio, applySavedQueryOrIdle } from './modules/search.js';
 import { initializeSectionTabs } from './modules/tabs.js';
 import { setupPWAInstall, setupServiceWorker, setupOfflineDetection } from './modules/pwa.js';
@@ -27,7 +27,7 @@ let radioData = [];
 let pinned = [];
 let isLoading = false;
 let metadataInfo = null;
-let versionInfo = null;
+let reloadPending = false;
 let updateBadgeTimeout;
 
 const isPinned = (sd) => checkPinned(pinned, sd);
@@ -132,12 +132,10 @@ function onCancelContact(callsign) {
     renderPinned(pinned, pinnedCallbacks());
 }
 
-function onLogContact(callsign) {
-    const sentEl = document.querySelector(`[data-rst-sent="${callsign}"]`);
-    const recvEl = document.querySelector(`[data-rst-recv="${callsign}"]`);
+function onLogContact(callsign, { rstSent, rstRecv } = {}) {
     logContact(callsign, {
-        rstSent: sentEl?.value || '59',
-        rstRecv: recvEl?.value || '59',
+        rstSent: rstSent || '59',
+        rstRecv: rstRecv || '59',
         band: getCurrentBand(),
         mode: getCurrentMode(),
         freq: getCurrentFreq(),
@@ -148,18 +146,21 @@ function onLogContact(callsign) {
 
 async function loadData(options = {}) {
     const { preserveResults = false, notifyUpdate = false } = options;
-    if (isLoading) return;
+    if (isLoading) {
+        // Llegó un aviso de datos nuevos en plena carga: repetirla al terminar.
+        if (notifyUpdate) reloadPending = true;
+        return;
+    }
     isLoading = true;
     if (!preserveResults) showLoading();
     try {
         const cacheMode = preserveResults ? 'reload' : 'default';
-        const { versionData, dataset, metadata } = await loadAllData(cacheMode);
-        versionInfo = versionData;
+        const { dataset, metadata } = await loadAllData(cacheMode);
         radioData = dataset;
         metadataInfo = metadata;
-        ensureVersionStored(versionInfo);
         totalRecords.textContent = `Total: ${radioData.length} registros`;
         if (notifyUpdate) {
+            totalRecords.textContent = `✓ Datos actualizados: ${radioData.length} registros`;
             clearTimeout(updateBadgeTimeout);
             updateBadgeTimeout = setTimeout(() => {
                 totalRecords.textContent = `Total: ${radioData.length} registros`;
@@ -169,15 +170,22 @@ async function loadData(options = {}) {
         pinned = rehydratePinned(radioData);
         persistPinnedSignals(pinned);
         renderPinned(pinned, pinnedCallbacks());
+        syncStations();
         if (preserveResults && searchInput.value.trim()) {
             searchRadio(searchInput.value, radioData, { isPinned, onPin });
         } else {
             applySavedQueryOrIdle(radioData, searchInput, { isPinned, onPin });
         }
     } catch (error) {
-        showError('Error al cargar los datos: ' + error.message);
+        // Si falla una recarga en segundo plano, seguir con los datos que ya están.
+        if (preserveResults) console.warn('No se pudieron recargar los datos', error);
+        else showError(escapeHtml('Error al cargar los datos: ' + error.message));
     } finally {
         isLoading = false;
+        if (reloadPending) {
+            reloadPending = false;
+            loadData({ preserveResults: true, notifyUpdate: true });
+        }
     }
 }
 
@@ -209,10 +217,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
         updateLastQueryLabel('');
     }
-    initLogbook(() => {
-        updateContactTimers(elapsedSeconds);
-        updateUtcClock();
-    });
+    initLogbook(() => updateContactTimers(elapsedSeconds));
     initBandSelector(BANDS);
     initModeSelector(MODES);
     document.getElementById('freqInput')?.addEventListener('input', (e) => {
@@ -220,13 +225,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (band) document.getElementById('bandSelector').value = band;
     });
     updateUtcClock();
-    loadData()
-        .then(() => maybeShowVersionNotice(versionInfo))
-        .catch((error) => console.error('Error al cargar datos', error));
+    setInterval(updateUtcClock, 1000);
+    loadData();
     renderPinned(pinned, pinnedCallbacks());
     refreshLog();
     initializeSectionTabs();
-    initMyGridInput(getPinnedCallsigns(), radioData);
+    initMyGridInput(syncStations);
     renderStationsPanel(getPinnedCallsigns(), radioData);
 
     let mapReady = false;
@@ -234,7 +238,13 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', async () => {
             if (mapReady) return;
             mapReady = true;
-            await loadRepeaterData();
+            try {
+                await loadRepeaterData();
+            } catch (error) {
+                mapReady = false; // permite reintentar al volver a tocar la pestaña
+                console.error('No se pudieron cargar las repetidoras', error);
+                return;
+            }
             initRepeatersSection();
             syncStations();
         });
@@ -282,18 +292,10 @@ document.addEventListener('DOMContentLoaded', () => {
             ['border-white/10', 'text-white/30']);
         setStationsLayerVisible(nowOn);
     });
-    window.addEventListener('message', (event) => {
-        if (event.data?.type === 'DATA_UPDATED') {
-            handleVersionMessage(event.data, versionInfo);
-        }
-    });
 });
 
 setupPWAInstall();
 setupOfflineDetection();
 setupServiceWorker({
-    onDataUpdated: (data) => {
-        handleVersionMessage(data, versionInfo);
-        loadData({ preserveResults: true, notifyUpdate: true });
-    },
+    onDataUpdated: () => loadData({ preserveResults: true, notifyUpdate: true }),
 });

@@ -1,3 +1,5 @@
+import { escapeHtml } from './escape.js';
+
 const resultsContainer = document.getElementById('results');
 const resultsCount = document.getElementById('resultsCount');
 
@@ -78,15 +80,15 @@ export function updateLastQueryLabel(value) {
 }
 
 const CATEGORY_BADGE = {
-    'A': 'bg-blue-500/20 text-blue-300 border-blue-500/30',
-    'B': 'bg-green-500/20 text-green-300 border-green-500/30',
-    'C': 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-    'D': 'bg-orange-500/20 text-orange-300 border-orange-500/30',
+    'SUPERIOR': 'bg-blue-500/20 text-blue-300 border-blue-500/30',
+    'GENERAL': 'bg-green-500/20 text-green-300 border-green-500/30',
+    'NOVICIO': 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+    'ESPECIAL': 'bg-orange-500/20 text-orange-300 border-orange-500/30',
 };
 
 function categoryBadge(cat) {
     const cls = CATEGORY_BADGE[cat?.toUpperCase()] ?? 'bg-white/10 text-white/60 border-white/20';
-    return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${cls} tracking-wider">${titleCase(cat) || 'N/A'}</span>`;
+    return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${cls} tracking-wider">${escapeHtml(titleCase(cat)) || 'N/A'}</span>`;
 }
 
 export function createCardHTML(radio, isPinnedCard, animationDelay = 0) {
@@ -96,8 +98,8 @@ export function createCardHTML(radio, isPinnedCard, animationDelay = 0) {
              style="animation-delay:${animationDelay}ms">
             <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
                 <div class="flex flex-col gap-1">
-                    <span class="text-blue-300 text-2xl font-bold font-mono tracking-wider break-words">${radio['Señal Distintiva'] || 'N/A'}</span>
-                    <span class="text-white/90 text-base font-semibold break-words">${titleCase(radio['Titular de la Licencia']) || 'N/A'}</span>
+                    <span class="text-blue-300 text-2xl font-bold font-mono tracking-wider break-words">${escapeHtml(radio['Señal Distintiva']) || 'N/A'}</span>
+                    <span class="text-white/90 text-base font-semibold break-words">${escapeHtml(titleCase(radio['Titular de la Licencia'])) || 'N/A'}</span>
                 </div>
                 <div class="flex gap-2 w-full sm:w-auto">
                     <a href="https://www.qrz.com/db/${encodeURIComponent(radio['Señal Distintiva'])}"
@@ -107,12 +109,12 @@ export function createCardHTML(radio, isPinnedCard, animationDelay = 0) {
                     </a>
                     <button
                         class="flex-1 sm:flex-none inline-flex items-center justify-center px-3 py-1 text-xs font-medium border border-white/20 text-white/50 rounded-full transition hover:border-blue-400/60 hover:text-blue-300"
-                        data-share="${radio['Señal Distintiva']}">
+                        data-share="${escapeHtml(radio['Señal Distintiva'])}">
                         ⬆ Compartir
                     </button>
                     <button
                         class="flex-1 sm:flex-none inline-flex items-center justify-center px-3 py-1 text-xs font-medium bg-blue-500 text-white rounded-full transition hover:bg-blue-600 disabled:opacity-40 disabled:cursor-not-allowed"
-                        data-pin="${radio['Señal Distintiva']}"
+                        data-pin="${escapeHtml(radio['Señal Distintiva'])}"
                         ${isPinnedCard ? 'disabled' : ''}>
                         ${isPinnedCard ? '📌 Fijado' : '📌 Fijar'}
                     </button>
@@ -121,7 +123,7 @@ export function createCardHTML(radio, isPinnedCard, animationDelay = 0) {
             ${especiales.length ? `
                 <div class="mb-3 flex flex-wrap gap-1.5">
                     <span class="text-xs text-white/40 uppercase self-center">Especial:</span>
-                    ${especiales.map(e => `<span class="font-mono text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full tracking-wider">${e}</span>`).join('')}
+                    ${especiales.map(e => `<span class="font-mono text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full tracking-wider">${escapeHtml(e)}</span>`).join('')}
                 </div>
             ` : ''}
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
@@ -131,11 +133,11 @@ export function createCardHTML(radio, isPinnedCard, animationDelay = 0) {
                 </div>
                 <div>
                     <div class="text-xs text-white/40 uppercase mb-1">Provincia</div>
-                    <div class="font-medium text-white/80 text-sm">${titleCase(radio['Provincia']) || 'N/A'}</div>
+                    <div class="font-medium text-white/80 text-sm">${escapeHtml(titleCase(radio['Provincia'])) || 'N/A'}</div>
                 </div>
                 <div>
                     <div class="text-xs text-white/40 uppercase mb-1">Localidad</div>
-                    <div class="font-medium text-white/80 text-sm">${titleCase(radio['Localidad']) || 'N/A'}</div>
+                    <div class="font-medium text-white/80 text-sm">${escapeHtml(titleCase(radio['Localidad'])) || 'N/A'}</div>
                 </div>
             </div>
         </div>
@@ -147,7 +149,7 @@ export function displayResults(results, searchTerm, { isPinned, onPin }) {
         showMessage({
             icon: '🔍',
             title: 'No se encontraron resultados',
-            message: `No hay radioaficionados con la señal distintiva "<span class="font-mono bg-gray-100 px-2 py-1 rounded">${searchTerm}</span>"`,
+            message: `No hay radioaficionados con la señal distintiva "<span class="font-mono bg-white/15 text-white/80 px-2 py-1 rounded">${escapeHtml(searchTerm)}</span>"`,
             color: 'gray',
             countText: 'Sin resultados',
         });
@@ -171,7 +173,8 @@ export function displayResults(results, searchTerm, { isPinned, onPin }) {
             const sd = btn.getAttribute('data-share');
             const url = `${location.origin}${location.pathname}?q=${encodeURIComponent(sd)}`;
             if (navigator.share) {
-                await navigator.share({ title: sd, url });
+                // Rechaza si el usuario cierra el diálogo: no es un error.
+                await navigator.share({ title: sd, url }).catch(() => {});
             } else {
                 await navigator.clipboard.writeText(url);
                 const orig = btn.textContent;
@@ -234,8 +237,16 @@ function _renderPinnedInto(container, pinned, callbacks) {
         container.innerHTML = '';
         return;
     }
+    // Se re-renderiza todo el panel: conservar los RST tipeados de los QSO en curso.
+    const typedRst = {};
+    ['sent', 'recv'].forEach(field =>
+        container.querySelectorAll(`[data-rst-${field}]`).forEach(input => {
+            typedRst[`${field}:${input.getAttribute(`data-rst-${field}`)}`] = input.value;
+        })
+    );
+    const rst = (field, cs) => escapeHtml(typedRst[`${field}:${cs}`] ?? '59');
     container.innerHTML = pinned.map(radio => {
-        const cs = radio['Señal Distintiva'];
+        const cs = escapeHtml(radio['Señal Distintiva']);
         const active = isContactActive(cs);
         const contact = active ? getActiveContact(cs) : null;
         const location = [radio['Provincia'], radio['Localidad']].filter(Boolean).map(titleCase).join(' · ');
@@ -243,7 +254,7 @@ function _renderPinnedInto(container, pinned, callbacks) {
         <div class="flex flex-col gap-1.5 w-full bg-white/[0.07] border ${active ? 'border-blue-400/50' : 'border-white/15'} text-white px-4 py-2.5 rounded-xl text-sm card-animate">
             <div class="flex flex-row items-center gap-x-2 w-full min-w-0">
                 <span class="font-mono font-bold tracking-wider text-blue-300 shrink-0">${cs}</span>
-                <span class="text-white/40 text-xs truncate">${location}</span>
+                <span class="text-white/40 text-xs truncate">${escapeHtml(location)}</span>
                 <div class="flex items-center gap-1.5 ml-auto shrink-0">
                 ${!active ? `
                 <button data-start-contact="${cs}"
@@ -255,20 +266,20 @@ function _renderPinnedInto(container, pinned, callbacks) {
                     title="Quitar">&times;</button>
                 </div>
             </div>
-            <div class="text-white/90 font-medium leading-tight">${titleCase(radio['Titular de la Licencia']) || 'Sin titular'}</div>
+            <div class="text-white/90 font-medium leading-tight">${escapeHtml(titleCase(radio['Titular de la Licencia'])) || 'Sin titular'}</div>
             ${active ? `
             <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs pt-2 border-t border-white/10">
                 <span class="text-red-400 font-mono font-bold">● <span data-timer-callsign="${cs}">00:00</span></span>
                 <span class="text-white/40 font-mono">${_fmtUtcDisplay(contact.startUtc)}</span>
                 <div class="flex items-center gap-1.5 sm:ml-2">
                     <label class="text-white/40">Env:</label>
-                    <input data-rst-sent="${cs}" value="59" maxlength="3"
+                    <input data-rst-sent="${cs}" value="${rst('sent', cs)}" maxlength="3"
                         class="w-10 text-center border border-white/20 rounded-lg px-1 py-0.5 text-white font-mono bg-white/10 focus:border-blue-400 outline-none" />
                     <button data-set-rst="sent:${cs}" class="text-blue-400 hover:text-blue-300 font-medium">5/9</button>
                 </div>
                 <div class="flex items-center gap-1.5">
                     <label class="text-white/40">Rcb:</label>
-                    <input data-rst-recv="${cs}" value="59" maxlength="3"
+                    <input data-rst-recv="${cs}" value="${rst('recv', cs)}" maxlength="3"
                         class="w-10 text-center border border-white/20 rounded-lg px-1 py-0.5 text-white font-mono bg-white/10 focus:border-blue-400 outline-none" />
                     <button data-set-rst="recv:${cs}" class="text-blue-400 hover:text-blue-300 font-medium">5/9</button>
                 </div>
@@ -296,7 +307,14 @@ function _renderPinnedInto(container, pinned, callbacks) {
         btn.addEventListener('click', () => onCancelContact(btn.getAttribute('data-cancel-contact')))
     );
     container.querySelectorAll('[data-log-contact]').forEach(btn =>
-        btn.addEventListener('click', () => onLogContact(btn.getAttribute('data-log-contact')))
+        btn.addEventListener('click', () => {
+            // Leer de este panel: hay otro igual (mobile/desktop) oculto en el DOM.
+            const cs = btn.getAttribute('data-log-contact');
+            onLogContact(cs, {
+                rstSent: container.querySelector(`[data-rst-sent="${cs}"]`)?.value.trim(),
+                rstRecv: container.querySelector(`[data-rst-recv="${cs}"]`)?.value.trim(),
+            });
+        })
     );
     container.querySelectorAll('[data-set-rst]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -356,20 +374,20 @@ export function renderLogbook(qsos, { onDelete, onExport, onClear, onUpdateNotes
             ${qsos.map(q => `
             <div class="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-slate-100">
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <span class="font-mono font-bold tracking-wider text-blue-300 w-20 shrink-0">${q.callsign}</span>
+                    <span class="font-mono font-bold tracking-wider text-blue-300 w-20 shrink-0">${escapeHtml(q.callsign)}</span>
                     <span class="font-mono text-slate-400 text-xs shrink-0">
                         ${dateDisplay(q.qsoDate)} ${timeDisplay(q.timeOn)}-${timeDisplay(q.timeOff)} UTC
                     </span>
-                    <span class="bg-slate-700 text-slate-300 px-2 py-0.5 rounded-full text-xs shrink-0">${q.band}${q.freq ? ` · ${q.freq}` : ''}</span>
+                    <span class="bg-slate-700 text-slate-300 px-2 py-0.5 rounded-full text-xs shrink-0">${q.band}${q.freq ? ` · ${escapeHtml(q.freq)}` : ''}</span>
                     <span class="bg-slate-700/60 text-slate-400 px-2 py-0.5 rounded-full text-xs shrink-0">${q.mode || 'SSB'}</span>
-                    <span class="text-slate-400 text-xs shrink-0 font-mono">${q.rstSent}/${q.rstRecv}</span>
-                    <span class="text-slate-500 text-xs truncate hidden sm:block">${titleCase(q.name)}</span>
+                    <span class="text-slate-400 text-xs shrink-0 font-mono">${escapeHtml(q.rstSent)}/${escapeHtml(q.rstRecv)}</span>
+                    <span class="text-slate-500 text-xs truncate hidden sm:block">${escapeHtml(titleCase(q.name))}</span>
                     <button data-delete-qso="${q.id}"
                         class="ml-auto shrink-0 text-slate-500 hover:text-red-400 transition text-lg leading-none">&times;</button>
                 </div>
                 <input type="text"
                     data-notes-qso="${q.id}"
-                    value="${(q.notes || '').replace(/"/g, '&quot;')}"
+                    value="${escapeHtml(q.notes)}"
                     placeholder="Agregar nota…"
                     class="mt-2 w-full bg-transparent border-b border-white/10 focus:border-blue-400/60 outline-none text-xs text-slate-300 placeholder-white/20 py-0.5 transition">
             </div>`).join('')}
@@ -397,7 +415,7 @@ export function renderMiniLog(qsos, { onExport }) {
             <p class="text-xs text-slate-500">Sin QSOs registrados.</p>`;
         return;
     }
-    const recent = qsos.slice(-5).reverse();
+    const recent = qsos.slice(0, 5); // ya vienen del más nuevo al más viejo
     container.innerHTML = `
         <div class="flex items-center justify-between mb-2">
             <p class="text-[11px] uppercase tracking-widest text-slate-400 font-medium">Log · ${qsos.length} QSO${qsos.length > 1 ? 's' : ''}</p>
@@ -406,8 +424,8 @@ export function renderMiniLog(qsos, { onExport }) {
         <div class="space-y-1.5">
             ${recent.map(q => `
             <div class="flex items-center gap-2 text-xs text-slate-300">
-                <span class="font-mono font-bold text-blue-400 w-16 shrink-0">${q.callsign}</span>
-                <span class="bg-slate-700/60 px-1.5 py-0.5 rounded text-slate-400 shrink-0">${q.band}${q.freq ? ` · ${q.freq}` : ''}</span>
+                <span class="font-mono font-bold text-blue-400 w-16 shrink-0">${escapeHtml(q.callsign)}</span>
+                <span class="bg-slate-700/60 px-1.5 py-0.5 rounded text-slate-400 shrink-0">${q.band}${q.freq ? ` · ${escapeHtml(q.freq)}` : ''}</span>
                 <span class="bg-slate-700/40 px-1.5 py-0.5 rounded text-slate-500 shrink-0">${q.mode || 'SSB'}</span>
                 <span class="font-mono text-slate-500">${timeDisplay(q.timeOn)}</span>
             </div>`).join('')}

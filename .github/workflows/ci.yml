@@ -11,9 +11,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
           cache: pip
@@ -23,3 +23,15 @@ jobs:
 
       - name: Run tests
         run: python -m pytest tests/ -v
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Run JS tests
+        run: node --test tests/*.test.mjs
+
+      - name: Check compiled CSS is up to date
+        run: |
+          npx --yes tailwindcss@3.4.17 -i tailwind.input.css -o libs/tailwind.min.css --minify
+          git diff --exit-code libs/tailwind.min.css

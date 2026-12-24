@@ -67,6 +67,11 @@ def parse_args():
         default="data/listado_radioaficionados_stats.json",
         help="Ruta del archivo JSON con estadísticas agregadas por provincia y categoría."
     )
+    parser.add_argument(
+        "--permitir-baja",
+        action="store_true",
+        help="Publica aunque el listado tenga más de 10%% menos registros que el anterior."
+    )
     return parser.parse_args()
 
 
@@ -135,8 +140,7 @@ def asociar_especiales(
         .str.strip()
     )
     df["Señal Distintiva Especial"] = df[clave_col].map(mapa_especiales).fillna("")
-    df.drop(columns=[clave_col], inplace=True)
-    return df
+    return df.drop(columns=[clave_col])
 
 
 def construir_mapa_especial(especiales: pd.DataFrame) -> dict:
@@ -217,9 +221,23 @@ def generar_estadisticas(df: pd.DataFrame, destino: Path) -> Path:
     return destino
 
 
+def validar_cantidad(cantidad: int, metadata_path: Path, minimo: float = 0.9) -> None:
+    """Evita publicar un listado truncado: falla si hay muchos menos registros que la última vez."""
+    if not metadata_path.exists():
+        return
+    anterior = json.loads(metadata_path.read_text(encoding="utf-8")).get("record_count", 0)
+    if cantidad < anterior * minimo:
+        raise ValueError(
+            f"El listado tiene {cantidad} registros y el anterior {anterior}: parece incompleto. "
+            "Si la baja es real, usá --permitir-baja."
+        )
+
+
 def main():
     args = parse_args()
     listado, source_excel = preparar_listado_radioaficionados(args)
+    if not args.permitir_baja:
+        validar_cantidad(len(listado), Path(args.metadata))
     especiales = cargar_especiales(Path(args.especiales))
     enriquecido = asociar_especiales(listado, especiales)
     json_path = Path(args.output)

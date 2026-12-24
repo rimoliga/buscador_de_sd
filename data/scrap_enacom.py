@@ -1,5 +1,6 @@
 import datetime
 import logging
+import time
 from hashlib import sha1
 from io import StringIO
 from pathlib import Path
@@ -108,10 +109,14 @@ def obtener_dataframe(session: Session, url: str, cookie: str, csrf_token: str, 
     res = session.post(url, data=payload, headers=headers, timeout=REQUEST_TIMEOUT)
     res.raise_for_status()
     _persist_raw(res.content, f"tabla_{payload_extra}")
-    html_str = StringIO(res.text)
-    tablas = pd.read_html(html_str)
-    if not tablas:
-        raise ValueError(f"No se encontraron tablas en la respuesta de {payload_extra}")
+    try:
+        # flavor explícito: si no hay tablas, pandas probaría con html5lib y el
+        # error real quedaría tapado por un ImportError.
+        tablas = pd.read_html(StringIO(res.text), flavor="lxml")
+    except ValueError as error:
+        raise ValueError(
+            f"No se encontraron tablas en la respuesta de {payload_extra} ({len(res.content)} bytes)"
+        ) from error
     df = tablas[0]
     logger.info(f"Datos recibidos y convertidos a DataFrame: {payload_extra}.")
     return df
@@ -156,7 +161,21 @@ def validar_columnas(columnas: Iterable[str], requeridas: set[str], contexto: st
 
 
 def descargar_listado_enacom(url="https://hertz.enacom.gob.ar/se/portal/arg/publico/ListadoRadioaficionado.php",
-                              licencias_adicionales=None):
+                              licencias_adicionales=None, intentos=3, espera=30):
+    # A veces ENACOM responde 200 pero sin la tabla: reintentar con una sesión nueva.
+    for intento in range(1, intentos + 1):
+        try:
+            df_final = _descargar_listados(url)
+            break
+        except (requests.RequestException, RuntimeError, ValueError) as error:
+            if intento == intentos:
+                raise
+            logger.warning("Intento %d/%d falló (%s). Reintento en %d s.", intento, intentos, error, espera)
+            time.sleep(espera)
+    return agregar_licencias_manualmente(df_final, licencias_adicionales)
+
+
+def _descargar_listados(url):
     session = build_session()
     cookie, csrf_token = obtener_tokens(session, url)
 
@@ -166,9 +185,7 @@ def descargar_listado_enacom(url="https://hertz.enacom.gob.ar/se/portal/arg/publ
     df_especial = obtener_dataframe(session, url, cookie, csrf_token, "soloCuitEspecial")
     df_especial = procesar_dataframe_especial(df_especial)
 
-    df_final = pd.concat([df_todos, df_especial]).drop_duplicates().reset_index(drop=True)
-    df_final = agregar_licencias_manualmente(df_final, licencias_adicionales)
-    return df_final
+    return pd.concat([df_todos, df_especial]).drop_duplicates().reset_index(drop=True)
 
 
 def guardar_listado_excel(df, output_path=None):

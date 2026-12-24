@@ -1,12 +1,9 @@
-export const APP_VERSION = '2026.06.12.16';
+export const APP_VERSION = '2026.12.24.1';
 export const DATA_VERSION = '2026.12.21';
-export const VERSION_URL = 'data/version.json';
 export const DATA_URL = 'data/listado_radioaficionados_unificado.json.gz';
 export const METADATA_URL = 'data/dataset_metadata.json';
-export const STATS_URL = 'data/listado_radioaficionados_stats.json';
 export const PINNED_STORAGE_KEY = 'buscador_sd_pinned';
 export const LAST_QUERY_KEY = 'buscador_sd_last_query';
-export const VERSION_STORAGE_KEY = 'buscador_sd_versions';
 export const LOGBOOK_KEY = 'buscador_sd_logbook';
 export const BANDS = ['160m','80m','60m','40m','30m','20m','17m','15m','12m','10m','6m','2m','70cm'];
 export const MODES = ['SSB','FM','CW','FT8','FT4','AM','RTTY','PSK31','DSTAR','DMR','C4FM'];

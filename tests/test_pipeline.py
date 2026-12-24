@@ -13,7 +13,9 @@ from data.procesar_archivo_enacom import (
     determinar_excel,
     guardar_datasets,
     normalizar_json_path,
+    validar_cantidad,
 )
+from data import bump_version, scrap_enacom
 from data.scrap_enacom import (
     agregar_licencias_manualmente,
     procesar_dataframe_especial,
@@ -312,3 +314,81 @@ def test_guardar_datasets_nan_reemplazado(tmp_path):
     with gzip.open(gzip_path, "rt", encoding="utf-8") as f:
         records = json.load(f)
     assert records[0]["Localidad"] == ""
+
+
+# ---------------------------------------------------------------------------
+# validar_cantidad
+# ---------------------------------------------------------------------------
+
+def test_validar_cantidad(tmp_path):
+    metadata = tmp_path / "metadata.json"
+    validar_cantidad(1, metadata)  # sin corrida anterior no hay con qué comparar
+    metadata.write_text(json.dumps({"record_count": 1000}))
+    validar_cantidad(950, metadata)
+    with pytest.raises(ValueError, match="incompleto"):
+        validar_cantidad(500, metadata)
+
+
+# ---------------------------------------------------------------------------
+# descargar_listado_enacom — reintentos
+# ---------------------------------------------------------------------------
+
+def test_descargar_reintenta(monkeypatch):
+    respuestas = [ValueError("sin tablas"), _df_base()]
+
+    def falso(url):
+        respuesta = respuestas.pop(0)
+        if isinstance(respuesta, Exception):
+            raise respuesta
+        return respuesta
+
+    monkeypatch.setattr(scrap_enacom, "_descargar_listados", falso)
+    assert len(scrap_enacom.descargar_listado_enacom(espera=0)) == 1
+
+
+def test_descargar_falla_tras_agotar_intentos(monkeypatch):
+    def falso(url):
+        raise ValueError("sin tablas")
+
+    monkeypatch.setattr(scrap_enacom, "_descargar_listados", falso)
+    with pytest.raises(ValueError, match="sin tablas"):
+        scrap_enacom.descargar_listado_enacom(intentos=2, espera=0)
+
+
+def test_obtener_dataframe_sin_tablas_da_error_claro(monkeypatch):
+    class Respuesta:
+        content = b"<html><p>Mantenimiento</p></html>"
+        text = content.decode()
+
+        def raise_for_status(self):
+            pass
+
+    class Sesion:
+        def post(self, *args, **kwargs):
+            return Respuesta()
+
+    monkeypatch.setattr(scrap_enacom, "_persist_raw", lambda *args: None)
+    with pytest.raises(ValueError, match="No se encontraron tablas"):
+        scrap_enacom.obtener_dataframe(Sesion(), "http://x", "c", "t", "mostrarTodos")
+
+
+# ---------------------------------------------------------------------------
+# bump_version — versiones y assets del service worker sincronizados
+# ---------------------------------------------------------------------------
+
+def test_bump_corrige_version_desfasada(tmp_path):
+    archivo = tmp_path / "sw.js"
+    archivo.write_text('const APP_VERSION = "vieja";\n')
+    assert bump_version.bump_const_in_file(archivo, "APP_VERSION", "nueva", '"')
+    assert archivo.read_text() == 'const APP_VERSION = "nueva";\n'
+
+
+def test_versiones_y_assets_sincronizados():
+    version = json.loads(bump_version.VERSION_JSON.read_text(encoding="utf-8"))
+    config = bump_version.CONFIG_JS.read_text(encoding="utf-8")
+    sw = bump_version.SERVICE_WORKER_JS.read_text(encoding="utf-8")
+    assert f"APP_VERSION = '{version['app_version']}'" in config
+    assert f"DATA_VERSION = '{version['dataset_version']}'" in config
+    assert f'APP_VERSION = "{version["app_version"]}"' in sw
+    for asset in bump_version.collect_static_assets():
+        assert f'"{asset}"' in sw

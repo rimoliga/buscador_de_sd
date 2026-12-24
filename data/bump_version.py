@@ -50,12 +50,13 @@ def bump_version_json(app_version: str | None, dataset_version: str | None) -> t
     return old_app, old_data
 
 
-def bump_const_in_file(path: Path, const_name: str, old_value: str, new_value: str, quote: str) -> bool:
-    pattern = rf'(const {re.escape(const_name)}\s*=\s*){re.escape(quote)}{re.escape(old_value)}{re.escape(quote)}'
+def bump_const_in_file(path: Path, const_name: str, new_value: str, quote: str) -> bool:
+    # No depende del valor anterior: si un archivo quedó desfasado, se corrige.
+    pattern = rf'(const {re.escape(const_name)}\s*=\s*){re.escape(quote)}[^{re.escape(quote)}]*{re.escape(quote)}'
     replacement = rf'\g<1>{quote}{new_value}{quote}'
     original = path.read_text(encoding="utf-8")
-    updated = re.sub(pattern, replacement, original, count=1)
-    if updated == original:
+    updated, count = re.subn(pattern, replacement, original, count=1)
+    if not count:
         return False
     path.write_text(updated, encoding="utf-8")
     return True
@@ -108,16 +109,16 @@ def main():
     changed_files = [str(VERSION_JSON.relative_to(ROOT))]
 
     if args.app_version:
-        if bump_const_in_file(CONFIG_JS, "APP_VERSION", old_app, new_app, "'"):
+        if bump_const_in_file(CONFIG_JS, "APP_VERSION", new_app, "'"):
             changed_files.append(str(CONFIG_JS.relative_to(ROOT)))
         else:
-            print(f"WARN: no se encontró APP_VERSION='{old_app}' en {CONFIG_JS.name}", file=sys.stderr)
+            print(f"WARN: no se encontró APP_VERSION en {CONFIG_JS.name}", file=sys.stderr)
 
-        if bump_const_in_file(SERVICE_WORKER_JS, "APP_VERSION", old_app, new_app, '"'):
+        if bump_const_in_file(SERVICE_WORKER_JS, "APP_VERSION", new_app, '"'):
             if str(SERVICE_WORKER_JS.relative_to(ROOT)) not in changed_files:
                 changed_files.append(str(SERVICE_WORKER_JS.relative_to(ROOT)))
         else:
-            print(f"WARN: no se encontró APP_VERSION=\"{old_app}\" en {SERVICE_WORKER_JS.name}", file=sys.stderr)
+            print(f"WARN: no se encontró APP_VERSION en {SERVICE_WORKER_JS.name}", file=sys.stderr)
 
         if update_static_assets():
             if str(SERVICE_WORKER_JS.relative_to(ROOT)) not in changed_files:
@@ -125,11 +126,11 @@ def main():
             print(f"  STATIC_ASSETS regenerado ({len(collect_static_assets())} entradas)")
 
     if args.dataset_version:
-        if bump_const_in_file(CONFIG_JS, "DATA_VERSION", old_data, new_data, "'"):
+        if bump_const_in_file(CONFIG_JS, "DATA_VERSION", new_data, "'"):
             if str(CONFIG_JS.relative_to(ROOT)) not in changed_files:
                 changed_files.append(str(CONFIG_JS.relative_to(ROOT)))
         else:
-            print(f"WARN: no se encontró DATA_VERSION='{old_data}' en {CONFIG_JS.name}", file=sys.stderr)
+            print(f"WARN: no se encontró DATA_VERSION en {CONFIG_JS.name}", file=sys.stderr)
 
     parts = []
     if args.app_version:
