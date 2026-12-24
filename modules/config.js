@@ -1,5 +1,5 @@
 export const APP_VERSION = '2026.12.24.1';
-export const DATA_VERSION = '2026.12.21';
+export const DATA_VERSION = '2026.12.24';
 export const DATA_URL = 'data/listado_radioaficionados_unificado.json.gz';
 export const METADATA_URL = 'data/dataset_metadata.json';
 export const PINNED_STORAGE_KEY = 'buscador_sd_pinned';
